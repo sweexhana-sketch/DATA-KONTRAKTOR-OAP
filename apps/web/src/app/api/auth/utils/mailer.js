@@ -33,7 +33,7 @@ function createTransport() {
   });
 }
 
-export async function sendOtpEmail({ to, otp, name }) {
+export async function sendOtpEmail({ to, otp, name, purpose = 'login' }) {
   const isProd = process.env.NODE_ENV === 'production';
 
   // Jika SMTP belum dikonfigurasi
@@ -60,7 +60,9 @@ export async function sendOtpEmail({ to, otp, name }) {
     const info = await transporter.sendMail({
       from,
       to,
-      subject: `Kode OTP Login — Sistem Pendataan Kontraktor OAP`,
+      subject: purpose === 'reset'
+        ? `Kode Reset Password — Sistem Pendataan Kontraktor OAP`
+        : `Kode OTP Login — Sistem Pendataan Kontraktor OAP`,
       html: `
         <!DOCTYPE html>
         <html lang="id">
