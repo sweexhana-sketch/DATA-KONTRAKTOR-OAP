@@ -80,8 +80,14 @@ export async function POST(request, context, c) {
       return Response.json({ error: BAD_OTP }, { status: 400 });
     }
 
-    const passwordHash = await hash(newPassword, 12);
-    await sql`UPDATE auth_users SET password = ${passwordHash} WHERE email ILIKE ${email}`;
+    // Jika simpan password gagal, kembalikan kode supaya user bisa mencoba lagi (tidak hangus sia-sia)
+    try {
+      const passwordHash = await hash(newPassword, 12);
+      await sql`UPDATE auth_users SET password = ${passwordHash} WHERE email ILIKE ${email}`;
+    } catch (saveErr) {
+      await sql`UPDATE password_reset_otps SET used = false WHERE id = ${record.id}`;
+      throw saveErr;
+    }
 
     return Response.json({ ok: true, message: 'Password berhasil diubah. Silakan login dengan password baru.' });
   } catch (error) {
