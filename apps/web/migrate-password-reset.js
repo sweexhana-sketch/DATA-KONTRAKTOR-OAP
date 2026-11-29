@@ -5,7 +5,24 @@
  */
 import sql from './src/app/api/utils/sql.js';
 
+// Tampilkan HOST saja (tanpa user/password) supaya terlihat database mana yang dipakai.
+function describeTarget() {
+  const url = process.env.DATABASE_URL;
+  if (!url) return null;
+  try {
+    return new URL(url).host;
+  } catch {
+    return '(DATABASE_URL tidak bisa dibaca)';
+  }
+}
+
 async function migrate() {
+  const host = describeTarget();
+  if (!host) {
+    console.error('DATABASE_URL belum disetel. Tidak ada yang dijalankan.');
+    process.exit(1);
+  }
+  console.log(`Menjalankan migrasi ke host: ${host}`);
   try {
     await sql`
       CREATE TABLE IF NOT EXISTS password_reset_otps (
@@ -21,7 +38,9 @@ async function migrate() {
     await sql`CREATE INDEX IF NOT EXISTS idx_password_reset_otps_email ON password_reset_otps(email)`;
     console.log('Tabel password_reset_otps siap.');
   } catch (err) {
-    console.error('Gagal:', err);
+    // Jangan telan error: exit non-zero supaya kegagalan terlihat
+    console.error('Gagal:', err.message);
+    process.exit(1);
   }
 }
 
