@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { signIn } from "@auth/create/react";
 import logoPBD from "@/assets/logo-papua-barat-daya.png";
 import { LogoRow } from "@/utils/logos";
@@ -297,6 +297,10 @@ export default function SignInPage() {
                         {showPassword ? <EyeOffIcon /> : <EyeIcon />}
                       </button>
                     </div>
+                  </div>
+
+                  <div className="text-right -mt-2">
+                    <a href="/account/forgot-password" className="text-xs font-semibold text-amber-400 hover:text-amber-300 hover:underline">Lupa sandi?</a>
                   </div>
 
                   {error && (

@@ -9,3 +9,17 @@ node_modules/
 apps/web/build/
 apps/web/dist/
 apps/web/.data/
+
+# Skrip utilitas lokal (akses langsung ke database / data pribadi). Jangan di-commit.
+apps/web/check-roles.cjs
+apps/web/check-schema.cjs
+apps/web/clean-users.cjs
+apps/web/get-otp.cjs
+apps/web/get-otp.mjs
+apps/web/update-phone.cjs
+apps/web/test-fonnte.cjs
+apps/web/remove-bg.cjs
+get-otp.mjs
+apps/web/New Text Document.txt
+apps/web/npm-install-output.txt
+apps/web/.react-router/

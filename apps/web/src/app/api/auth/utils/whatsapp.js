@@ -9,7 +9,7 @@ export async function sendOtpWhatsApp({ phone, otp, name }) {
 
   if (!token) {
     console.warn('[whatsapp] FONNTE_TOKEN belum disetel di environment variables.');
-    console.log(`=============================\n`);
+    if (process.env.NODE_ENV !== 'production') console.log(`\n===== [DEV] OTP WhatsApp untuk ${phone}: ${otp} =====\n`);
 
     // Di production, lempar error spesifik agar API bisa return pesan yang tepat
     if (process.env.NODE_ENV === 'production') {
@@ -49,6 +49,9 @@ export async function sendOtpWhatsApp({ phone, otp, name }) {
     console.log(`[whatsapp] OTP berhasil dikirim ke WA ${targetPhone}.`);
   } catch (err) {
     console.error('❌ [whatsapp] GAGAL KIRIM WA OTP:', err.message);
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`\n===== [DEV] OTP WhatsApp untuk ${phone}: ${otp} =====\n`);
+    }
     if (process.env.NODE_ENV === 'production') {
       throw err;
     }
