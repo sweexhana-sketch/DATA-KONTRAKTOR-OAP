@@ -324,6 +324,7 @@ export default function SignInPage() {
                   </div>
 
                   <div className="text-center pt-4 border-t border-white/10 mt-6">
+                    <p className="text-sm text-right -mt-2"><a href="/account/forgot-password" className="text-slate-400 hover:text-amber-400 hover:underline">Lupa password?</a></p>
                     <p className="text-sm text-slate-400">Belum memiliki akun?{" "}<a href="/account/signup" className="font-bold text-amber-400 hover:text-amber-300 hover:underline transition-colors border-white/10">Daftar Sekarang</a></p>
                   </div>
                 </form>
