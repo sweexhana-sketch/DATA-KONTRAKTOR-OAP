@@ -398,6 +398,70 @@ app.get('/api/integration/stats', async (c) => {
   }
 });
 
+// POST /api/integration/verify-login — verifikasi akun kontraktor OAP untuk login di SIGAP.
+// Server-to-server saja: WAJIB header x-api-key = SIPRO_LOGIN_KEY (kunci rahasia, bukan kunci read-only).
+// Hanya akun yang terhubung ke data kontraktor berstatus 'ditunjuk' yang diterima.
+const sigapLoginHits = new Map<string, number[]>();
+app.post('/api/integration/verify-login', async (c) => {
+  const GAGAL = { ok: false, error: 'Email atau password salah, atau akun belum terdaftar sebagai kontraktor yang ditunjuk.' };
+  try {
+    const keyEnv = process.env.SIPRO_LOGIN_KEY;
+    const provided = c.req.header('x-api-key') || '';
+    if (!keyEnv || keyEnv.length < 24) {
+      return c.json({ ok: false, error: 'Login SIGAP belum dikonfigurasi' }, 503);
+    }
+    const { timingSafeEqual } = await import('node:crypto');
+    const a = Buffer.from(provided);
+    const b = Buffer.from(keyEnv);
+    if (a.length !== b.length || !timingSafeEqual(a, b)) {
+      return c.json({ ok: false, error: 'Unauthorized' }, 401);
+    }
+
+    const body = await c.req.json().catch(() => ({}));
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    const password = typeof body.password === 'string' ? body.password : '';
+    if (!email || !password || email.length > 254 || password.length > 200) {
+      return c.json(GAGAL, 401);
+    }
+
+    // Batas percobaan: 10 kali per 15 menit per email
+    const now = Date.now();
+    const windowMs = 15 * 60 * 1000;
+    const hits = (sigapLoginHits.get(email) || []).filter((t) => t > now - windowMs);
+    if (hits.length >= 10) {
+      return c.json({ ok: false, error: 'Terlalu banyak percobaan login. Coba lagi dalam 15 menit.' }, 429);
+    }
+    hits.push(now);
+    sigapLoginHits.set(email, hits);
+
+    const users = await sql`SELECT id, email, name, password, role FROM auth_users WHERE LOWER(email) = ${email} LIMIT 1`;
+    const user = users[0];
+    if (!user || !user.password || !(await compare(password, user.password))) {
+      return c.json(GAGAL, 401);
+    }
+
+    const rows = await sql`
+      SELECT id, company_name, full_name, status FROM contractors
+      WHERE user_id = ${user.id} AND status = 'ditunjuk'
+      ORDER BY updated_at DESC NULLS LAST LIMIT 1
+    `;
+    const contractor = rows[0];
+    if (!contractor) {
+      return c.json(GAGAL, 401);
+    }
+
+    sigapLoginHits.delete(email);
+    return c.json({
+      ok: true,
+      user: { email: String(user.email).toLowerCase(), name: user.name || contractor.full_name || null },
+      contractor: { id: String(contractor.id), company_name: contractor.company_name || null },
+    });
+  } catch (err) {
+    nodeConsole.error('[Integration] verify-login error:', err);
+    return c.json({ ok: false, error: 'Internal Server Error' }, 500);
+  }
+});
+
 // 4. API Route mounting
 app.route(API_BASENAME, api);
 
